@@ -1,12 +1,14 @@
 ﻿using TaskFlow.Api.DTOs;
+using TaskFlow.Api.Models;
 
 namespace TaskFlow.Api.Services;
 
 public interface ITaskService
 {
-    IEnumerable<TaskResponseDto> GetAll(bool? completed, string? title);
-    TaskResponseDto? GetById(int id);
-    TaskResponseDto Create(CreateTaskDto dto);
-    TaskResponseDto? Update(int id, UpdateTaskDto dto);
-    bool Delete(int id);
+    Task<List<TaskResponseDto>> GetAllAsync();
+    Task<TaskResponseDto?> GetByIdAsync(int id);
+    Task<TaskResponseDto> CreateAsync(TaskCreateDto dto);
+    Task<TaskResponseDto?> UpdateAsync(int id, TaskUpdateDto dto);
+    Task<bool> DeleteAsync(int id);
+    Task<List<TaskResponseDto>> GetCompletedAsync();
 }

@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore;
+using TaskFlow.Api.Data;
 using TaskFlow.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -6,11 +8,15 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-
+builder.Services.AddDbContext<AppDbContext>(options => 
+    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 // Added dependency injection for Task Service
-builder.Services.AddSingleton<ITaskService, TaskService>();
+builder.Services.AddScoped<ITaskService, TaskService>();
 
 builder.Services.AddOpenApi();
+// Configurar Swagger / OpenAPI (se aplicável)
+builder.Services.AddEndpointsApiExplorer();
+
 
 var app = builder.Build();
 

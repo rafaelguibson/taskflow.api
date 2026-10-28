@@ -7,61 +7,65 @@ namespace TaskFlow.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class TaskController(ITaskService service) : ControllerBase
+public class TaskController(ITaskService taskService) : ControllerBase
 {
-    private readonly ITaskService _taskService = service;
-
     [HttpGet]
-    public IActionResult GetAll(
-        [FromQuery] bool? completed = null, 
-        [FromQuery] string? title = null
-        )
+    public async Task<IActionResult> GetAll()
     {
-        var response = _taskService.GetAll(completed, title);
-        return Ok(response);
+        var tasks = await taskService.GetAllAsync();
+        return Ok(tasks);
     }
 
     [HttpGet("{id}")]
-    public IActionResult GetById(int id)
+    public async Task<IActionResult> GetById(int id)
     {
-        var response = _taskService.GetById(id);
-
-        if (response == null) return NotFound();
-        
-        return Ok(response);
+        var tasks = await taskService.GetByIdAsync(id);
+        return Ok(tasks);
     }
 
     [HttpPost]
-    public IActionResult Create(CreateTaskDto dto)
+    public async Task<IActionResult> Create(TaskCreateDto dto)
     {
-        var response = _taskService.Create(dto);
-        
-        return CreatedAtAction(
-            nameof(GetById),
-            new { id = response.Id },
-            response
-        );
+        try
+        {
+            var createdTask = await taskService.CreateAsync(dto);
+            return CreatedAtAction(nameof(GetById), new { id = createdTask.Id }, createdTask);
+        }
+        catch(ArgumentException exception)
+        {
+            return BadRequest(new { message = exception.Message });
+        }
     }
 
     [HttpPut("{id}")]
-    public IActionResult Update(int id, UpdateTaskDto dto)
+    public async Task<IActionResult> Update(int id, TaskUpdateDto dto)
     {
-        var response = _taskService.Update(id, dto);
-
-        if (response == null) return NotFound();
-
-        return Ok(response);
+        try
+        {
+            var taskUpdated = await taskService.UpdateAsync(id, dto);
+            return Ok(taskUpdated);
+        }
+        catch (ArgumentException exception)
+        {
+            return BadRequest(new { message = exception.Message });
+        }
     }
 
     [HttpDelete("{id}")]
-    public IActionResult Delete(int id)
+    public async Task<IActionResult> Delete(int id)
     {
-        var success = _taskService.Delete(id);
-
-        if (!success)
-            return NotFound();
-
+        var sucess = await taskService.DeleteAsync(id);
+        if (!sucess) return NotFound();
+        
         return NoContent();
     }
-    
+
+    [HttpGet("Completed")]
+    public async Task<IActionResult> GetCompleted()
+    {
+        var completedTask = await taskService.GetCompletedAsync();
+        if (!completedTask.Any()) return NoContent();
+
+        return Ok(completedTask);
+    }
 }

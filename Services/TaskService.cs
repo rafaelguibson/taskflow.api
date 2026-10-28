@@ -1,97 +1,92 @@
-﻿using TaskFlow.Api.DTOs;
+﻿using Microsoft.EntityFrameworkCore;
+using TaskFlow.Api.Data;
+using TaskFlow.Api.DTOs;
 using TaskFlow.Api.Models;
 
 namespace TaskFlow.Api.Services;
 
-public class TaskService: ITaskService
+public class TaskService(AppDbContext context) : ITaskService
 {
-    private readonly List<TaskItem> _tasks = new();
-    private int _nextId = 1;
+        private readonly AppDbContext _context = context;
 
-    public IEnumerable<TaskResponseDto> GetAll(bool? completed, string? title)
-    {
-        IEnumerable<TaskItem> filteredTasks = _tasks;
-
-        if (completed.HasValue)
-            filteredTasks = _tasks.Where(t => t.Completed == completed.Value);
-
-        if (!string.IsNullOrWhiteSpace(title))
-            filteredTasks = _tasks.Where(t => t.Title.Contains(title, StringComparison.OrdinalIgnoreCase));
-
-        return filteredTasks.Select(t => new TaskResponseDto
+        public async Task<List<TaskResponseDto>> GetAllAsync()
         {
-            Id = t.Id,
-            Title = t.Title,
-            Description = t.Description,
-            Completed = t.Completed
-        });
+                var tasks = await _context.Tasks.ToListAsync();
+                return tasks.Select(MapToResponse).ToList();
+        }
 
-    }
-
-    public TaskResponseDto? GetById(int id)
-    {
-        var task = _tasks.FirstOrDefault(t => t.Id == id);
-
-        if (task == null)
-            return null;
-
-        return new TaskResponseDto
+        public async Task<TaskResponseDto?> GetByIdAsync(int id)
         {
-            Id = task.Id,
-            Title = task.Title,
-            Description = task.Description,
-            Completed = task.Completed
-        };
-    }
+                var task = await _context.Tasks.FindAsync(id);
+                return task == null ? null : MapToResponse(task);
+        }
 
-    public TaskResponseDto Create(CreateTaskDto dto)
-    {
-        var task = new TaskItem
+        public async Task<TaskResponseDto> CreateAsync(TaskCreateDto dto)
         {
-            Id = _nextId++,
-            Title = dto.Title,
-            Description = dto.Description,
-            Completed = false
-        };
-        
-        _tasks.Add(task);
-        return new TaskResponseDto
+                ValidateTitle(dto.Title);
+
+                var task = new TaskItem
+                {
+                        Title = dto.Title,
+                        Description = dto.Description,
+                        Completed = false
+                };
+                _context.Tasks.Add(task);
+                await _context.SaveChangesAsync();
+
+                return MapToResponse(task);
+
+        }
+
+        public async Task<TaskResponseDto?> UpdateAsync(int id, TaskUpdateDto dto)
         {
-            Id = task.Id,
-            Title = task.Title,
-            Description = task.Description,
-            Completed = task.Completed
-        };
-    }
+                var existingTask = await _context.Tasks.FindAsync(id);
+                if (existingTask == null) return null;
+                
+                ValidateTitle(dto.Title);
 
-    public TaskResponseDto? Update(int id, UpdateTaskDto dto)
-    {
-        var task = _tasks.FirstOrDefault(t => t.Id == id);
+                existingTask.Title = dto.Title;
+                existingTask.Description = dto.Description;
+                existingTask.Completed = dto.Completed;
 
-        if (task == null)
-            return null;
+                await _context.SaveChangesAsync();
+                return MapToResponse(existingTask);
+        }
 
-        task.Id = id;
-        task.Title = dto.Title;
-        task.Description = dto.Description;
-        task.Completed = dto.Completed;
-
-        return new TaskResponseDto
+        public async Task<bool> DeleteAsync(int id)
         {
-            Id = task.Id,
-            Title = task.Title,
-            Description = task.Description,
-            Completed = task.Completed
-        };
-    }
+                var taskToDelete = await _context.Tasks.FindAsync(id);
+                if (taskToDelete == null) return false;
 
-    public bool Delete(int id)
-    {
-        var task = _tasks.FirstOrDefault(t => t.Id == id);
-        
-        if (task == null) return false;
+                _context.Tasks.Remove(taskToDelete);
+                await _context.SaveChangesAsync();
+                return true;
+        }
 
-        _tasks.Remove(task);
-        return true;
-    }
+        public async Task<List<TaskResponseDto>> GetCompletedAsync()
+        {
+                var completedTasks = await _context.Tasks
+                        .Where(t => t.Completed)
+                        .ToListAsync();
+
+                return completedTasks.Select(MapToResponse).ToList();
+        }
+        private static TaskResponseDto MapToResponse(TaskItem task)
+        {
+                return new TaskResponseDto
+                {
+                        Id = task.Id,
+                        Title = task.Title,
+                        Description = task.Description,
+                        Completed = task.Completed
+                };
+        }
+
+        private static void ValidateTitle(string title)
+        {
+                if (string.IsNullOrWhiteSpace(title))
+                        throw new ArgumentException("O titulo da tarefa não pode ser vazio.");
+                if (title.Length < 3)
+                        throw new ArgumentException("O título da tarefa deve ter pelo menos 3 caracteres.");
+        }
 }
