@@ -9,10 +9,41 @@ public class TaskService(AppDbContext context) : ITaskService
 {
         private readonly AppDbContext _context = context;
 
-        public async Task<List<TaskResponseDto>> GetAllAsync()
+        public async Task<List<TaskResponseDto>> GetAllAsync(
+                bool? completed,
+                string? title
+        )
         {
-                var tasks = await _context.Tasks.ToListAsync();
-                return tasks.Select(MapToResponse).ToList();
+                IQueryable<TaskItem> query = _context.Tasks.AsNoTracking();
+
+                if (completed.HasValue)
+                {
+                        query = query.Where(task =>
+                                task.Completed == completed.Value
+                        );
+                }
+
+                if (!string.IsNullOrWhiteSpace(title))
+                {
+                        string normalizedTitle = title.Trim();
+
+                        query = query.Where(task =>
+                                EF.Functions.ILike(
+                                        task.Title,
+                                        $"%{normalizedTitle}%"
+                                )
+                        );
+                }
+
+                return await query
+                        .Select(task => new TaskResponseDto
+                        {
+                                Id = task.Id,
+                                Title = task.Title,
+                                Description = task.Description,
+                                Completed = task.Completed
+                        })
+                        .ToListAsync();
         }
 
         public async Task<TaskResponseDto?> GetByIdAsync(int id)

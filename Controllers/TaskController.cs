@@ -10,9 +10,15 @@ namespace TaskFlow.Api.Controllers;
 public class TaskController(ITaskService taskService) : ControllerBase
 {
     [HttpGet]
-    public async Task<IActionResult> GetAll()
+    public async Task<IActionResult> GetAll(
+        [FromQuery] bool? completed = null,
+        [FromQuery] string? title = null)
     {
-        var tasks = await taskService.GetAllAsync();
+        var tasks = await taskService.GetAllAsync(
+            completed, 
+            title
+            );
+        
         return Ok(tasks);
     }
 
@@ -20,6 +26,10 @@ public class TaskController(ITaskService taskService) : ControllerBase
     public async Task<IActionResult> GetById(int id)
     {
         var tasks = await taskService.GetByIdAsync(id);
+        
+        if (tasks is null) 
+            return NotFound(new {message = $"Tarefa com ID {id} não encontrada."});
+        
         return Ok(tasks);
     }
 
@@ -43,6 +53,10 @@ public class TaskController(ITaskService taskService) : ControllerBase
         try
         {
             var taskUpdated = await taskService.UpdateAsync(id, dto);
+            
+            if (taskUpdated is null) 
+                return NotFound(new {message = $"Tarefa com ID {id} não encontrada."});
+            
             return Ok(taskUpdated);
         }
         catch (ArgumentException exception)
