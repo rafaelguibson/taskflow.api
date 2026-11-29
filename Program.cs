@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using FluentValidation;
+using TaskFlow.Api.Validators;
 using TaskFlow.Api.Data;
 using TaskFlow.Api.Services;
 
@@ -13,6 +15,8 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 // Added dependency injection for Task Service
 builder.Services.AddScoped<ITaskService, TaskService>();
 
+// Adding Validator to program build
+builder.Services.AddValidatorsFromAssemblyContaining<TaskCreateDtoValidator>();
 builder.Services.AddOpenApi();
 // Configurar Swagger / OpenAPI (se aplicável)
 builder.Services.AddEndpointsApiExplorer();
