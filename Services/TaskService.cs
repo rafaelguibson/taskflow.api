@@ -1,13 +1,19 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using FluentValidation;
+using Microsoft.EntityFrameworkCore;
 using TaskFlow.Api.Data;
 using TaskFlow.Api.DTOs;
 using TaskFlow.Api.Models;
 
 namespace TaskFlow.Api.Services;
 
-public class TaskService(AppDbContext context) : ITaskService
+public class TaskService(
+        AppDbContext context,
+        IValidator<TaskCreateDto> createValidator
+        ) : ITaskService
 {
         private readonly AppDbContext _context = context;
+        
+        private readonly IValidator<TaskCreateDto> _createValidator = createValidator;
 
         public async Task<List<TaskResponseDto>> GetAllAsync(
                 bool? completed,
@@ -54,12 +60,12 @@ public class TaskService(AppDbContext context) : ITaskService
 
         public async Task<TaskResponseDto> CreateAsync(TaskCreateDto dto)
         {
-                ValidateTitle(dto.Title);
+                await _createValidator.ValidateAndThrowAsync(dto);
 
                 var task = new TaskItem
                 {
-                        Title = dto.Title,
-                        Description = dto.Description,
+                        Title = dto.Title.Trim(),
+                        Description = dto.Description?.Trim(),
                         Completed = false
                 };
                 _context.Tasks.Add(task);
