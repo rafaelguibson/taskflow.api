@@ -8,12 +8,15 @@ namespace TaskFlow.Api.Services;
 
 public class TaskService(
         AppDbContext context,
-        IValidator<TaskCreateDto> createValidator
+        IValidator<TaskCreateDto> createValidator,
+        IValidator<TaskUpdateDto> updateValidator
         ) : ITaskService
 {
         private readonly AppDbContext _context = context;
         
         private readonly IValidator<TaskCreateDto> _createValidator = createValidator;
+        
+        private readonly IValidator<TaskUpdateDto> _updateValidator = updateValidator;
 
         public async Task<List<TaskResponseDto>> GetAllAsync(
                 bool? completed,
@@ -80,7 +83,7 @@ public class TaskService(
                 var existingTask = await _context.Tasks.FindAsync(id);
                 if (existingTask == null) return null;
                 
-                // await _createValidator.ValidateAndThrowAsync(dto);
+                await _updateValidator.ValidateAndThrowAsync(dto);
 
                 existingTask.Title = dto.Title;
                 existingTask.Description = dto.Description;

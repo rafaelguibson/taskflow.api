@@ -17,6 +17,8 @@ builder.Services.AddScoped<ITaskService, TaskService>();
 
 // Adding Validator to program build
 builder.Services.AddValidatorsFromAssemblyContaining<TaskCreateDtoValidator>();
+builder.Services.AddValidatorsFromAssemblyContaining<TaskUpdateDtoValidator>();
+
 builder.Services.AddOpenApi();
 // Configurar Swagger / OpenAPI (se aplicável)
 builder.Services.AddEndpointsApiExplorer();
