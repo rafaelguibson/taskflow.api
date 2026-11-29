@@ -8,6 +8,7 @@ public class TaskCreateDtoValidator : AbstractValidator<TaskCreateDto>
     public TaskCreateDtoValidator()
     {
         RuleFor(dto => dto.Title)
+            .Cascade(CascadeMode.Stop)
             .NotEmpty()
             .WithMessage("O Título da tarefa é obrigatorio.")
             .MinimumLength(3)

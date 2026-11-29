@@ -43,7 +43,7 @@ public class TaskController(ITaskService taskService) : ControllerBase
             var createdTask = await taskService.CreateAsync(dto);
             return CreatedAtAction(nameof(GetById), new { id = createdTask.Id }, createdTask);
         }
-        catch(ValidationException exception)
+        catch(FluentValidation.ValidationException exception)
         {
             return BadRequest(new
             {

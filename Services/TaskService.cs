@@ -80,7 +80,7 @@ public class TaskService(
                 var existingTask = await _context.Tasks.FindAsync(id);
                 if (existingTask == null) return null;
                 
-                ValidateTitle(dto.Title);
+                // await _createValidator.ValidateAndThrowAsync(dto);
 
                 existingTask.Title = dto.Title;
                 existingTask.Description = dto.Description;
@@ -117,13 +117,5 @@ public class TaskService(
                         Description = task.Description,
                         Completed = task.Completed
                 };
-        }
-
-        private static void ValidateTitle(string title)
-        {
-                if (string.IsNullOrWhiteSpace(title))
-                        throw new ArgumentException("O titulo da tarefa não pode ser vazio.");
-                if (title.Length < 3)
-                        throw new ArgumentException("O título da tarefa deve ter pelo menos 3 caracteres.");
         }
 }
