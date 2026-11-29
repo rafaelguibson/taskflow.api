@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc;
+using FluentValidation;
 using TaskFlow.Api.DTOs;
 using TaskFlow.Api.Models;
 using TaskFlow.Api.Services;
@@ -41,9 +43,16 @@ public class TaskController(ITaskService taskService) : ControllerBase
             var createdTask = await taskService.CreateAsync(dto);
             return CreatedAtAction(nameof(GetById), new { id = createdTask.Id }, createdTask);
         }
-        catch(ArgumentException exception)
+        catch(ValidationException exception)
         {
-            return BadRequest(new { message = exception.Message });
+            return BadRequest(new
+            {
+                errors = exception.Errors.Select(error => new
+                {
+                    field = error.PropertyName,
+                    message = error.ErrorMessage
+                })
+            });
         }
     }
 
