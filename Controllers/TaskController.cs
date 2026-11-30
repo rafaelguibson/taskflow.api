@@ -68,9 +68,16 @@ public class TaskController(ITaskService taskService) : ControllerBase
             
             return Ok(taskUpdated);
         }
-        catch (ArgumentException exception)
+        catch (FluentValidation.ValidationException exception)
         {
-            return BadRequest(new { message = exception.Message });
+            return BadRequest(new
+            {
+                errors = exception.Errors.Select(error => new
+                {
+                    field = error.PropertyName,
+                    message = error.ErrorMessage
+                })
+            });
         }
     }
 
