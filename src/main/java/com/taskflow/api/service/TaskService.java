@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class TaskService {
@@ -15,6 +16,12 @@ public class TaskService {
 
     public List<Task> findAll() {
         return tasks;
+    }
+
+    public Optional<Task> findById(Long id) {
+        return tasks.stream()
+                .filter(task -> task.getId().equals(id))
+                .findFirst();
     }
 
     public Task create(Task task) {
